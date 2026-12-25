@@ -8,7 +8,7 @@ composer require eugene-erg/jobs
 
 PHP 8.3+. No framework: it takes a PSR-11 container, a PSR-20 clock and a PSR-3 log.
 
-> **It is the core, without a table.** Where the jobs are kept is a [`Store`](src/Contracts/Store.php). One for PostgreSQL and MySQL is being made in [the framework](https://github.com/EugeneErg/framework); `MemoryStore` here is for tests. Nothing is stable before 1.0.
+> **It is the core, without a table.** Where the jobs are kept is a [`Store`](src/Contracts/Store.php). One for PostgreSQL and MySQL is in [the framework](https://github.com/EugeneErg/framework#jobs); `MemoryStore` here is for tests. Nothing is stable before 1.0.
 
 ## A job
 
@@ -99,6 +99,24 @@ public function forget(ForgetOldSessions $job): void { /* … */ }
 ## The arguments
 
 `SimpleSerializer` knows classes whose constructor takes everything into public properties: scalars, `null`, enums with values, `DateTimeImmutable`, arrays of what is in JSON, and other such classes. What it could not read back it refuses when the job is added. For anything more there is the interface `Serializer`.
+
+## In your tests
+
+`JobQueue` is the same `Jobs` and the same `Worker`, with the jobs in memory.
+
+```php
+$queue = new JobQueue($clock, [Translator::class]);
+$dictionary = new Dictionary($queue->jobs);
+
+$dictionary->show($entry, 'fr');                            // orders a translation
+
+self::assertSame(1, $queue->work(new Translator($backend))); // how many jobs were begun
+self::assertSame([], $queue->exceptions());
+```
+
+- **An exception of a job does not come out of `work()`**, as in life: it is in `exceptions()`, and what will not be attempted any more is in `failed()`.
+- **The clock is yours.** To see the next attempt or a job by a schedule, move it and call `work()` again.
+- `work()` takes a service for each class you have named, and says which one is missing.
 
 ## A store of your own
 
