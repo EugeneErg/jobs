@@ -86,4 +86,14 @@ interface Store
      * @return bool false when there is no such failed job
      */
     public function forget(string $id): bool;
+
+    /**
+     * Since when the first of the jobs could be taken, and nobody has: the time of a waiting one, or the end of the time of
+     * a taken one, whose worker is dead then. It may be in the future. By it one sees whether the workers keep up.
+     *
+     * @param list<string> $names the jobs to look at
+     *
+     * @return null|DateTimeImmutable null when there are none
+     */
+    public function waitsSince(array $names): ?DateTimeImmutable;
 }

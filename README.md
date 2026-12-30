@@ -8,7 +8,7 @@ composer require eugene-erg/jobs
 
 PHP 8.3+. No framework: it takes a PSR-11 container, a PSR-20 clock and a PSR-3 log.
 
-> **It is the core, without a table.** Where the jobs are kept is a [`Store`](src/Contracts/Store.php). One for PostgreSQL and MySQL is in [the framework](https://github.com/EugeneErg/framework#jobs); `MemoryStore` here is for tests. Nothing is stable before 1.0.
+> **It is the core, without a table.** Where the jobs are kept is a [`Store`](src/Contracts/Store.php). One for PostgreSQL and MySQL is in [the framework](https://github.com/EugeneErg/framework#jobs); `MemoryStore` here is for tests.
 
 ## A job
 
@@ -100,6 +100,10 @@ public function forget(ForgetOldSessions $job): void { /* … */ }
 
 `SimpleSerializer` knows classes whose constructor takes everything into public properties: scalars, `null`, enums with values, `DateTimeImmutable`, arrays of what is in JSON, and other such classes. What it could not read back it refuses when the job is added. For anything more there is the interface `Serializer`.
 
+## Do the workers keep up
+
+`$store->waitsSince(['translateEntry'])` tells since when the first of these jobs could be taken and is not done. When that is long ago, no worker runs, or there are too few of them.
+
 ## In your tests
 
 `JobQueue` is the same `Jobs` and the same `Worker`, with the jobs in memory.
@@ -121,6 +125,10 @@ self::assertSame([], $queue->exceptions());
 ## A store of your own
 
 `EugeneErg\Jobs\Testing\StorePromises` is a set of PHPUnit tests that any store must pass. What two processes do at one moment it does not check: that is for you to try.
+
+## What is promised
+
+Only a major version changes the classes without `@internal`: their methods and the names of the parameters, what a job is written as, and when a failed one is begun again. `Store` and `Serializer` are for you to implement, so they get no new methods in a minor version; `StorePromises` may get new tests of what is promised already. The texts of the errors and of the log may change.
 
 ## License
 

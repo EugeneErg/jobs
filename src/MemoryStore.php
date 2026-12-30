@@ -156,6 +156,20 @@ final class MemoryStore implements Store
         return $isFailed;
     }
 
+    #[Override]
+    public function waitsSince(array $names): ?DateTimeImmutable
+    {
+        $times = [];
+
+        foreach ($this->jobs as $job) {
+            if ($job->failedAt === null && \in_array($job->name, $names, true)) {
+                $times[] = $job->at;
+            }
+        }
+
+        return $times === [] ? null : min($times);
+    }
+
     private function release(StoredJob $job, DateTimeImmutable $at): void
     {
         unset($this->jobs[$job->id]);
