@@ -83,4 +83,10 @@ final class CountingStore implements Store
     {
         return false;
     }
+
+    #[Override]
+    public function waitsSince(array $names): ?DateTimeImmutable
+    {
+        return null;
+    }
 }

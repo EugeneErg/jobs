@@ -164,6 +164,29 @@ trait StorePromises
         self::assertSame([], $this->store()->failed(10));
     }
 
+    public function testItTellsSinceWhenTheJobsWait(): void
+    {
+        $since = fn(string ...$names): ?int => $this->store()->waitsSince(array_values($names))?->getTimestamp();
+
+        self::assertNull($since('mail'));
+        $this->add('later', 20);
+        $this->add('first', 10);
+        $this->add('last', 30);
+        $this->add('another', 5, name: 'other');
+
+        self::assertSame(self::NOON + 10, $since('mail'));
+        self::assertSame(self::NOON + 5, $since('mail', 'other'));
+        self::assertNull($since('unknown'));
+        self::assertNull($since());
+
+        $this->failNext(10);
+        self::assertSame(self::NOON + 20, $since('mail'), 'a failed one waits for a person');
+        self::assertSame(self::id('later'), $this->take(20)?->id);
+        self::assertSame(self::NOON + 30, $since('mail'));
+        self::assertSame(self::id('last'), $this->take(100)?->id);
+        self::assertSame(self::NOON + 80, $since('mail'), 'a taken one waits when its time is over');
+    }
+
     abstract private function store(): Store;
 
     private function add(string $id, int $seconds, ?string $key = null, string $name = 'mail'): void
